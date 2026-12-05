@@ -120,9 +120,11 @@ class Array final {
     } else {
       ::new (static_cast<void*>(data_ + size_)) T(std::move(data_[size_ - 1]));
       for (int i = size_ - 1; i > index; --i) {
-        data_[i] = std::move(data_[i - 1]);
+        data_[i].~T();
+        ::new (static_cast<void*>(data_ + i)) T(std::move(data_[i - 1]));
       }
-      data_[index] = value;
+      data_[index].~T();
+      ::new (static_cast<void*>(data_ + index)) T(value);
     }
 
     ++size_;
@@ -132,7 +134,8 @@ class Array final {
   void remove(int index) {
     assert(index >= 0 && index < size_);
     for (int i = index; i < size_ - 1; ++i) {
-      data_[i] = std::move(data_[i + 1]);
+      data_[i].~T();
+      ::new (static_cast<void*>(data_ + i)) T(std::move(data_[i + 1]));
     }
     data_[size_ - 1].~T();
     --size_;
